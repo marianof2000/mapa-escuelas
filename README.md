@@ -377,6 +377,15 @@ También se incluye `robots.txt`: debe subirse al directorio raíz del dominio
 para que quede disponible como `https://meolaos.com.ar/robots.txt`, no dentro
 de la carpeta pública `/mapas/`.
 
+## Licencia
+
+El código fuente se distribuye bajo la [licencia MIT](LICENSE), con copyright
+de Mariano Francisco. Los contenidos originales de la investigación cuyos
+derechos pertenecen a Verónica Meo Laos se distribuyen bajo [CC BY
+4.0](LICENSE-CONTENT.md). Los datos oficiales, recursos de terceros y
+contenidos enlazados no quedan alcanzados por estas licencias; se deben
+consultar sus fuentes y condiciones originales.
+
 ## Fuentes de datos
 
 - [Padrón oficial de establecimientos educativos](https://www.argentina.gob.ar/educacion/evaluacion-e-informacion-educativa/padron-oficial-de-establecimientos-educativos)

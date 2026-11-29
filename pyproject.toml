@@ -3,6 +3,7 @@ name = "python-mapa-escuelas"
 version = "0.1.0"
 description = "Mapa histórico interactivo de escuelas primarias de Dolores"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "branca>=0.8.2",
