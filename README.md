@@ -364,6 +364,19 @@ Para publicar el resultado se deben subir:
 
 Los CSV y XLSX no son necesarios para visualizar un mapa que ya fue generado.
 
+### SEO
+
+Al generarlo, `maps-dol.html` incorpora idioma, título, descripción, reglas de
+indexación, metadatos para redes sociales, datos estructurados `Dataset` y una
+alternativa informativa sin JavaScript. `index.html` ofrece los mismos
+metadatos y una estructura semántica con título principal y contexto visible.
+
+La URL pública configurada es `https://meolaos.com.ar/mapas/`. El archivo
+`sitemap.xml` publicado junto al mapa declara esa portada como URL canónica.
+También se incluye `robots.txt`: debe subirse al directorio raíz del dominio
+para que quede disponible como `https://meolaos.com.ar/robots.txt`, no dentro
+de la carpeta pública `/mapas/`.
+
 ## Fuentes de datos
 
 - [Padrón oficial de establecimientos educativos](https://www.argentina.gob.ar/educacion/evaluacion-e-informacion-educativa/padron-oficial-de-establecimientos-educativos)

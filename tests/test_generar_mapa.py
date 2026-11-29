@@ -10,6 +10,7 @@ import folium
 from src.mapa_escuelas.generar_mapa import (
     _compactar_html_generado,
     _guardar_mapa_compacto,
+    _inyectar_metadatos_seo,
 )
 
 
@@ -34,6 +35,37 @@ class GenerarMapaTest(unittest.TestCase):
             "<html>\n<body>\n<p>Mapa</p>\n</body>\n</html>\n",
         )
 
+    def test_inyecta_metadatos_seo_y_alternativa_sin_javascript(self) -> None:
+        """Verifica el enriquecimiento SEO del documento de Folium.
+
+        Precondiciones:
+            La muestra representa la estructura mínima que produce Folium.
+        Postcondiciones:
+            Confirma que el documento queda identificado en español, con
+            metadatos indexables, datos estructurados y un contenido
+            alternativo para navegadores sin JavaScript.
+        """
+        html = "<!DOCTYPE html><html><head></head><body><div id=\"mapa\"></div></body></html>"
+
+        resultado = _inyectar_metadatos_seo(html)
+
+        self.assertIn('<html lang="es-AR">', resultado)
+        self.assertIn("<title>Mapa histórico de escuelas primarias", resultado)
+        self.assertIn('name="description"', resultado)
+        self.assertIn('name="robots"', resultado)
+        self.assertIn(
+            'rel="canonical" href="https://meolaos.com.ar/mapas/"',
+            resultado,
+        )
+        self.assertIn(
+            'property="og:url" content="https://meolaos.com.ar/mapas/"',
+            resultado,
+        )
+        self.assertIn('type="application/ld+json"', resultado)
+        self.assertIn('"@type": "Dataset"', resultado)
+        self.assertIn("<noscript>", resultado)
+        self.assertIn("habilitá JavaScript", resultado)
+
     def test_guarda_un_mapa_compacto(self) -> None:
         """Verifica la escritura compactada de un mapa Folium real.
 
@@ -52,6 +84,8 @@ class GenerarMapaTest(unittest.TestCase):
 
             html = output_path.read_text(encoding="utf-8")
             self.assertIn(mapa.get_name(), html)
+            self.assertIn('name="description"', html)
+            self.assertIn('type="application/ld+json"', html)
             self.assertFalse(any(not linea.strip() for linea in html.splitlines()))
             self.assertFalse(
                 any(linea.startswith((" ", "\t")) for linea in html.splitlines())

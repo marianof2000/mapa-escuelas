@@ -66,6 +66,7 @@ class MapaTest(unittest.TestCase):
         self.assertNotIn("if (consulta.length < 2)", html)
         self.assertIn("<select", html)
         self.assertIn('name="padron-selector"', html)
+        self.assertIn("max-width: 350px", html)
         self.assertNotIn('type="radio"', html)
         self.assertIn("Rurales: <strong>1</strong>", html)
         self.assertIn("Urbanas: <strong>1</strong>", html)

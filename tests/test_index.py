@@ -75,3 +75,33 @@ class IndexHtmlTest(unittest.TestCase):
         self.assertIn(f'href="{unq_url}"', html)
         self.assertIn(">UNQ</a>", html)
         self.assertEqual(html.count(f'href="{unq_url}"'), 1)
+
+    def test_incluye_metadatos_y_estructura_seo(self) -> None:
+        """Verifica los datos que facilitan la indexación de la portada.
+
+        Precondiciones:
+            ``index.html`` existe y es la portada publicada del mapa.
+        Postcondiciones:
+            Confirma que declara idioma regional, título, descripción,
+            directivas para buscadores, metadatos sociales y datos
+            estructurados del conjunto histórico.
+        """
+        html = INDEX_PATH.read_text(encoding="utf-8")
+
+        self.assertIn('<html lang="es-AR">', html)
+        self.assertIn("<title>Mapa histórico de escuelas primarias", html)
+        self.assertIn('name="description"', html)
+        self.assertIn('name="robots"', html)
+        self.assertIn(
+            'rel="canonical" href="https://meolaos.com.ar/mapas/"',
+            html,
+        )
+        self.assertIn(
+            'property="og:url" content="https://meolaos.com.ar/mapas/"',
+            html,
+        )
+        self.assertIn('property="og:title"', html)
+        self.assertIn('name="twitter:card"', html)
+        self.assertIn('type="application/ld+json"', html)
+        self.assertIn('"@type": "Dataset"', html)
+        self.assertIn('<h1 class="site-title">', html)
