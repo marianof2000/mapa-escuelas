@@ -18,10 +18,10 @@ historia, enlace, imagen y reproductor de Spotify.
   activo.
 - Buscador por escuela, CUE, domicilio, localidad y demás datos disponibles.
 - Marcadores naranjas para escuelas rurales y celestes para escuelas urbanas.
-- Ficha ampliada con ubicación, ámbito, enlace, imagen y audio; las escuelas
-  rurales incluyen además su historia.
-- Los pines urbanos usan una imagen genérica, un enlace común al blog y el
-  mismo reproductor de Spotify, sin mostrar un bloque de historia.
+- Ficha ampliada con ubicación, ámbito, enlace, imagen y audio; cada escuela
+  rural reproduce su episodio correspondiente de Spotify e incluye su historia.
+- Los pines urbanos usan una imagen genérica y un enlace común al blog, sin
+  mostrar bloque de historia ni reproductor de Spotify.
 - Las escuelas rurales usan su imagen propia o una miniatura genérica cuando
   no existe una imagen específica.
 - Cambio automático de padrón cuando se abre un resultado del buscador.
@@ -43,6 +43,8 @@ historia, enlace, imagen y reproductor de Spotify.
 - `data/padrones/`: padrones oficiales en formato XLSX, de 2010 a 2026.
 - `data/padrones.csv`: padrón consolidado que utiliza el mapa.
 - `data/links.csv`: un enlace único asociado a cada `Cueanexo`.
+- `data/links_spotify.csv`: episodios de Spotify de las escuelas rurales,
+  relacionados por número de escuela.
 - `data/indice_escuelas_rurales_dolores_CUE.csv`: historias de las escuelas,
   relacionadas mediante `Cueanexo`.
 - `data/limite_partidos.geojson`: límite geográfico del partido de Dolores.
@@ -91,9 +93,9 @@ Es la capa de acceso y preparación de datos. Sus responsabilidades son:
 - filtrar escuelas primarias estatales del partido de Dolores;
 - normalizar `Cueanexo` para usarlo como clave entre fuentes;
 - normalizar el nombre visible de cada pin desde `nombre` o `Nombre`;
-- cargar `padrones.csv`, `links.csv` y las historias;
+- cargar `padrones.csv`, `links.csv`, `links_spotify.csv` y las historias;
 - validar columnas, claves duplicadas y enlaces faltantes;
-- unir enlaces e historias con cada marcador;
+- unir enlaces, historias y episodios de Spotify con cada marcador;
 - cargar y recortar el GeoJSON al límite del partido de Dolores.
 
 Este módulo entrega datos preparados, pero no genera HTML ni objetos Folium.

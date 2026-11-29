@@ -24,7 +24,7 @@
 
 .popup-imagen {
     width: 100%;
-    height: 145px;
+    aspect-ratio: 1 / 1;
     margin: 0 0 14px;
     border-radius: 12px;
     overflow: hidden;

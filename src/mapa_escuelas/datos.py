@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import pandas as pd
 from .config import (
-    HISTORIAS_PATH, LINKS_PATH, LIMITES_PATH,
+    HISTORIAS_PATH, LINKS_PATH, LINKS_SPOTIFY_PATH, LIMITES_PATH,
     PADRONES_CSV_PATH, PADRONES_DIR, PADRON_COLUMNAS_REQUERIDAS,
     PADRON_FILAS_DE_BUSQUEDA, PRIMARIA_COLUMNAS, PRIMARIA_URL,
 )
@@ -241,20 +241,24 @@ def cargar_escuelas_por_padron_csv(
     path: Path = PADRONES_CSV_PATH,
     links_path: Path = LINKS_PATH,
     historias_path: Path = HISTORIAS_PATH,
+    links_spotify_path: Path = LINKS_SPOTIFY_PATH,
 ) -> dict[str, pd.DataFrame]:
     """Carga desde CSV las escuelas agrupadas por nombre de padron.
 
     Precondiciones:
-        ``path`` referencia un CSV legible con todas las columnas requeridas.
+        Las rutas recibidas referencian CSV legibles con las columnas
+        requeridas; ``links_spotify_path`` contiene las columnas ``Escuela``
+        y ``LinkSpotify``.
     Postcondiciones:
         Retorna un diccionario no vacio cuyos valores son copias de grupos con
         coordenadas presentes; lanza ``FileNotFoundError`` si no existe la
         fuente y ``ValueError`` si su estructura o contenido no es valido.
     """
-    padrones, links, historias = _cargar_fuentes_mapa(
+    padrones, links, historias, enlaces_spotify = _cargar_fuentes_mapa(
         path,
         links_path,
         historias_path,
+        links_spotify_path,
     )
     padrones = _normalizar_nombre_escuela(padrones, path)
     _validar_columnas_requeridas(
@@ -281,12 +285,22 @@ def cargar_escuelas_por_padron_csv(
         {"Cueanexo", "historia"},
         historias_path,
     )
+    _validar_columnas_requeridas(
+        enlaces_spotify,
+        {"escuela", "spotify_url"},
+        links_spotify_path,
+    )
 
     padrones_con_links = _incorporar_links(padrones, links, links_path)
-    padrones_completos = _incorporar_historias(
+    padrones_con_historias = _incorporar_historias(
         padrones_con_links,
         historias,
         historias_path,
+    )
+    padrones_completos = _incorporar_enlaces_spotify(
+        padrones_con_historias,
+        enlaces_spotify,
+        links_spotify_path,
     )
     return _agrupar_escuelas_por_padron(padrones_completos, path)
 
@@ -295,14 +309,17 @@ def _cargar_fuentes_mapa(
     path: Path,
     links_path: Path,
     historias_path: Path,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Lee los tres CSV necesarios para construir las capas del mapa.
+    links_spotify_path: Path,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Lee los cuatro CSV necesarios para construir las capas del mapa.
 
     Precondiciones:
-        Las rutas recibidas identifican archivos CSV legibles.
+        Las rutas recibidas identifican archivos CSV legibles y el archivo de
+        Spotify posee las columnas ``Escuela`` y ``LinkSpotify``.
     Postcondiciones:
-        Retorna nuevos ``DataFrame`` de padrones, enlaces e historias; lanza
-        ``FileNotFoundError`` indicando la primera fuente inexistente.
+        Retorna nuevos ``DataFrame`` de padrones, enlaces, historias y
+        episodios de Spotify; lanza ``FileNotFoundError`` indicando la
+        primera fuente inexistente.
     """
     if not path.exists():
         raise FileNotFoundError(
@@ -314,11 +331,19 @@ def _cargar_fuentes_mapa(
         raise FileNotFoundError(
             f"No se encontro el archivo de historias {historias_path}"
         )
+    if not links_spotify_path.exists():
+        raise FileNotFoundError(
+            "No se encontro el archivo de enlaces de Spotify "
+            f"{links_spotify_path}"
+        )
 
     padrones = pd.read_csv(path)
     links = pd.read_csv(links_path, dtype=str)
     historias = pd.read_csv(historias_path, dtype=str, encoding="utf-8-sig")
-    return padrones, links, historias
+    enlaces_spotify = pd.read_csv(links_spotify_path, dtype=str).rename(
+        columns={"Escuela": "escuela", "LinkSpotify": "spotify_url"}
+    )
+    return padrones, links, historias, enlaces_spotify
 
 
 def _normalizar_nombre_escuela(
@@ -459,6 +484,88 @@ def _incorporar_historias(
         "Historia no disponible."
     )
     return padrones
+
+
+def _extraer_numero_escuela(valor: object) -> str:
+    """Obtiene el número de una denominación de escuela.
+
+    Precondiciones:
+        ``valor`` puede convertirse a texto y representa una denominación como
+        ``Escuela 12`` o ``Escuela Primaria Nº12``.
+    Postcondiciones:
+        Retorna el número de escuela como texto decimal o una cadena vacía si
+        no encuentra una denominación compatible; no modifica el argumento.
+    """
+    texto = str(valor).strip()
+    patrones = (
+        r"\bN[°ºo]?\s*(\d+)\b",
+        r"\bEscuela\s+(\d+)\b",
+    )
+    for patron in patrones:
+        coincidencia = re.search(patron, texto, flags=re.IGNORECASE)
+        if coincidencia:
+            return coincidencia.group(1)
+    return ""
+
+
+def _incorporar_enlaces_spotify(
+    padrones: pd.DataFrame,
+    enlaces_spotify: pd.DataFrame,
+    links_spotify_path: Path,
+) -> pd.DataFrame:
+    """Asocia a cada escuela rural su episodio de Spotify por número.
+
+    Precondiciones:
+        ``padrones`` contiene ``nombre`` y ``Ámbito``; ``enlaces_spotify``
+        contiene ``escuela`` y ``spotify_url`` validados como columnas.
+    Postcondiciones:
+        Retorna una copia con ``spotify_url`` para todas las filas rurales;
+        lanza ``ValueError`` ante números duplicados, nombres o URLs inválidos
+        o cuando falta un episodio para una escuela rural.
+    """
+    resultado = padrones.copy()
+    episodios = enlaces_spotify.copy()
+    episodios["_numero_escuela"] = episodios["escuela"].map(
+        _extraer_numero_escuela
+    )
+    numeros_invalidos = episodios["_numero_escuela"].eq("")
+    if numeros_invalidos.any():
+        raise ValueError(
+            f"Hay escuelas sin número válido en {links_spotify_path}"
+        )
+    urls_invalidas = (
+        episodios["spotify_url"].isna()
+        | ~episodios["spotify_url"].str.startswith("https://open.spotify.com/")
+    )
+    if urls_invalidas.any():
+        raise ValueError(f"Hay URL de Spotify inválidas en {links_spotify_path}")
+    if episodios.duplicated(subset="_numero_escuela").any():
+        raise ValueError(
+            f"Hay enlaces de Spotify duplicados en {links_spotify_path}"
+        )
+
+    resultado["_numero_escuela"] = resultado["nombre"].map(
+        _extraer_numero_escuela
+    )
+    resultado = pd.merge(
+        resultado,
+        episodios.loc[:, ["_numero_escuela", "spotify_url"]],
+        how="left",
+        on="_numero_escuela",
+        validate="many_to_one",
+    )
+    rurales = resultado["Ámbito"].astype(str).str.strip().str.casefold().eq("rural")
+    sin_audio = rurales & (
+        resultado["spotify_url"].isna()
+        | resultado["spotify_url"].str.strip().eq("")
+    )
+    if sin_audio.any():
+        escuelas = ", ".join(resultado.loc[sin_audio, "nombre"].unique())
+        raise ValueError(
+            "Faltan enlaces de Spotify para las escuelas rurales: "
+            f"{escuelas}"
+        )
+    return resultado.drop(columns="_numero_escuela")
 
 
 def _agrupar_escuelas_por_padron(

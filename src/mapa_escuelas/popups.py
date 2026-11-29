@@ -74,6 +74,23 @@ def _imagen_popup_src(cueanexo: object, usar_generica: bool = False) -> str:
         return ""
     return f"{IMAGEN_WEB_PATH}/{ruta_muestra.name}"
 
+
+def _url_spotify_embed(url: str) -> str:
+    """Convierte la URL pública de un episodio en su versión embebible.
+
+    Precondiciones:
+        ``url`` es una URL de Spotify o una cadena vacía.
+    Postcondiciones:
+        Retorna una URL que puede usarse en un ``iframe``; conserva las URLs
+        ya embebibles y usa ``SPOTIFY_URL`` cuando no se recibe una URL.
+    """
+    url_limpia = url.strip() or SPOTIFY_URL
+    return url_limpia.replace(
+        "https://open.spotify.com/episode/",
+        "https://open.spotify.com/embed/episode/",
+        1,
+    )
+
 def _crear_popup_html(
     nombre_completo: str,
     domicilio: str,
@@ -81,6 +98,7 @@ def _crear_popup_html(
     cueanexo: object,
     link: str = "",
     historia: str = "Historia no disponible.",
+    spotify_url: str = "",
 ) -> str:
     """Genera el HTML seguro del popup de una escuela.
 
@@ -89,11 +107,26 @@ def _crear_popup_html(
         como texto, y ``cueanexo`` identifica la escuela.
     Postcondiciones:
         Retorna una cadena HTML con los datos escapados, el reproductor y, si
-        existe, la imagen de la escuela. Para el ambito urbano usa la imagen
-        generica y omite la historia; no modifica sus argumentos.
+        existe, la imagen de la escuela. Para el ámbito urbano usa la imagen
+        genérica y omite la historia y el reproductor; no modifica sus
+        argumentos.
     """
     escuela, nombre = _separar_nombre(str(nombre_completo))
     es_urbana = str(ambito).strip().casefold() == "urbano"
+    reproductor_html = ""
+    if not es_urbana:
+        reproductor_url = _url_spotify_embed(spotify_url)
+        reproductor_html = f"""
+            <p>
+                <iframe style="border-radius:12px"
+                src="{escape(reproductor_url)}"
+                width="100%" height="100" frameBorder="0"
+                allowfullscreen="" allow="autoplay;
+                clipboard-write; encrypted-media; fullscreen;
+                picture-in-picture" loading="lazy">
+                </iframe>
+            </p>
+        """
     imagen_src = _imagen_popup_src(cueanexo, usar_generica=es_urbana)
     imagen_alt = f"Imagen ilustrativa de {escuela}"
     historia_html = ""
@@ -134,18 +167,10 @@ def _crear_popup_html(
                 <strong>Ubicación:</strong> {escape(str(domicilio))} <br>
                 <strong>Ambito:</strong> {escape(str(ambito))} <br>
             </p>
+            {reproductor_html}
             {historia_html}
             {link_html}
             {imagen_html}
-            <p>
-                <iframe style="border-radius:12px"
-                src="{SPOTIFY_URL}"
-                width="100%" height="100" frameBorder="0"
-                allowfullscreen="" allow="autoplay;
-                clipboard-write; encrypted-media; fullscreen;
-                picture-in-picture" loading="lazy">
-                </iframe>
-            </p>
         </div>
     """
 

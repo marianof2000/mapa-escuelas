@@ -9,6 +9,7 @@ build/
 # Datos fuente grandes o descargables
 *.csv
 !data/links.csv
+!data/links_spotify.csv
 !data/indice_escuelas_rurales_dolores_CUE.csv
 !data/padrones.csv
 *.geojson

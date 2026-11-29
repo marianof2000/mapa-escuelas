@@ -12,6 +12,7 @@ LIMITES_PATH = DATA_DIR / "limite_partidos.geojson"
 OUTPUT_PATH = BASE_DIR / "maps-dol.html"
 PADRONES_CSV_PATH = DATA_DIR / "padrones.csv"
 LINKS_PATH = DATA_DIR / "links.csv"
+LINKS_SPOTIFY_PATH = DATA_DIR / "links_spotify.csv"
 HISTORIAS_PATH = DATA_DIR / "indice_escuelas_rurales_dolores_CUE.csv"
 
 IMAGENES_POPUP_PATH = BASE_DIR / "img"

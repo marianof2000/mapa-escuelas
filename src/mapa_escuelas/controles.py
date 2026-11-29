@@ -18,7 +18,7 @@ from .popups import _crear_popup_desde_html, _crear_popup_html
 def _crear_capa_escuelas(
     escuelas: pd.DataFrame,
     nombre: str,
-    popup_html_cache: dict[tuple[str, str, str, str, str], str],
+    popup_html_cache: dict[tuple[str, str, str, str, str, str], str],
     registros_busqueda: list[dict[str, str]],
 ) -> plugins.MarkerCluster:
     """Crea una capa de marcadores para un conjunto de escuelas.
@@ -31,7 +31,7 @@ def _crear_capa_escuelas(
     Postcondiciones:
         Retorna un nuevo ``MarkerCluster`` con un marcador por fila y agrega al
         cache el HTML faltante y un registro de busqueda por marcador, sin
-        modificar ``escuelas``.
+        modificar ``escuelas``. Cada escuela rural usa su ``spotify_url``.
     """
     capa = plugins.MarkerCluster(name=nombre, control=False)
     columnas_no_indexadas = {"historia", "link", "latitud", "longitud"}
@@ -50,12 +50,14 @@ def _crear_capa_escuelas(
             historia = str(
                 getattr(escuela, "historia", "Historia no disponible.")
             ).strip() or "Historia no disponible."
+        spotify_url = str(getattr(escuela, "spotify_url", "")).strip()
         popup_cache_key = (
             cueanexo,
             str(escuela.Domicilio),
             str(ambito),
             link,
             historia,
+            spotify_url,
         )
         if popup_cache_key not in popup_html_cache:
             popup_html_cache[popup_cache_key] = _crear_popup_html(
@@ -65,6 +67,7 @@ def _crear_capa_escuelas(
                 escuela.Cueanexo,
                 link=link,
                 historia=historia,
+                spotify_url=spotify_url,
             )
         popup_html = popup_html_cache[popup_cache_key]
 

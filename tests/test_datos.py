@@ -9,7 +9,11 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from src.mapa_escuelas.config import HISTORIAS_PATH, LINKS_PATH
+from src.mapa_escuelas.config import (
+    HISTORIAS_PATH,
+    LINKS_PATH,
+    LINKS_SPOTIFY_PATH,
+)
 from src.mapa_escuelas.datos import (
     _anio_para_ordenar_padron,
     _combinar_padron_con_primaria,
@@ -237,6 +241,52 @@ class DatosTest(unittest.TestCase):
             {cue: enlaces_actuales[cue] for cue in enlaces_esperados},
             enlaces_esperados,
         )
+
+    def test_escuelas_rurales_tienen_su_episodio_de_spotify(self) -> None:
+        """Verifica la asociación de episodios de Spotify para escuelas rurales.
+
+        Precondiciones:
+            Los CSV versionados contienen padrones, nombres de escuelas y un
+            episodio de Spotify por cada escuela rural.
+        Postcondiciones:
+            Confirma que cada escuela rural tiene una URL de episodio propia y
+            que la fuente de Spotify existe; no modifica los archivos.
+        """
+        capas = cargar_escuelas_por_padron_csv()
+        escuelas = pd.concat(capas.values(), ignore_index=True)
+        rurales = escuelas[
+            escuelas["Ámbito"].astype(str).str.strip().str.casefold().eq("rural")
+        ]
+        episodios_por_cue = rurales.assign(
+            cue=rurales["Cueanexo"].map(_normalizar_cueanexo)
+        ).groupby("cue")["spotify_url"].first()
+
+        self.assertTrue(LINKS_SPOTIFY_PATH.exists())
+        self.assertEqual(len(episodios_por_cue), 15)
+        self.assertTrue(
+            episodios_por_cue.str.startswith(
+                "https://open.spotify.com/episode/"
+            ).all()
+        )
+
+    def test_rechaza_escuela_rural_sin_audio_de_spotify(self) -> None:
+        """Verifica que una escuela rural no quede sin episodio asociado.
+
+        Precondiciones:
+            Se puede crear un directorio temporal con las fuentes mínimas de
+            padrones, enlaces e historias.
+        Postcondiciones:
+            Confirma que una escuela rural sin episodio provoca ``ValueError``
+            y no genera una capa incompleta.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            rutas = crear_fuentes_csv(Path(tmp))
+            padrones = pd.read_csv(rutas[0])
+            padrones["Ámbito"] = "Rural"
+            padrones.to_csv(rutas[0], index=False)
+
+            with self.assertRaisesRegex(ValueError, "Faltan enlaces de Spotify"):
+                cargar_escuelas_por_padron_csv(*rutas)
 
     def test_nombre_del_pin_admite_nombre_en_ambas_mayusculas(self) -> None:
         """Verifica el uso alternativo de las columnas ``nombre`` y ``Nombre``.

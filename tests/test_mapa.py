@@ -46,6 +46,9 @@ class MapaTest(unittest.TestCase):
                     "Localidad": "DOLORES",
                     "link": "https://enlace-rural.example/",
                     "historia": "Historia rural visible",
+                    "spotify_url": (
+                        "https://open.spotify.com/episode/episodio-rural"
+                    ),
                 },
             ]
         )
@@ -70,11 +73,16 @@ class MapaTest(unittest.TestCase):
         self.assertIn("MARQUEZ 50", html)
         self.assertIn("width: 560px", html)
         self.assertIn("max-width: calc(100vw - 80px)", html)
+        self.assertIn("aspect-ratio: 1 / 1", html)
         self.assertEqual(html.count(".popup-contenido {"), 1)
         self.assertIn(f'href="{URBANAS_URL}"', html)
         self.assertNotIn("enlace-urbano-no-permitido.example", html)
         self.assertIn('src="img/escuela-muestra.webp"', html)
         self.assertNotIn("Historia urbana que debe omitirse", html)
         self.assertIn("Historia rural visible", html)
-        self.assertEqual(html.count(SPOTIFY_URL), 2)
-        self.assertEqual(html.count("open.spotify.com/embed"), 2)
+        self.assertNotIn(SPOTIFY_URL, html)
+        self.assertIn(
+            "https://open.spotify.com/embed/episode/episodio-rural",
+            html,
+        )
+        self.assertEqual(html.count("open.spotify.com/embed"), 1)
